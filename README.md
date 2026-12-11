@@ -1,6 +1,8 @@
 # Motion Design Kit
 
-Make motion design videos from code, with [Claude Code](https://code.claude.com/docs). Describe the video in plain words; Claude writes the animation; two scripts turn it into an MP4 or a GIF.
+Make motion design videos from code, with the AI assistant of your choice. Describe the video in plain words; the AI writes the animation; two scripts turn it into an MP4 or a GIF.
+
+[Installation](#installation) · [Use with any AI](#connect-an-ai-assistant) · [Options](#options)
 
 ![Demo animation made with this kit](docs/demo.gif)
 
@@ -22,7 +24,7 @@ The video is a web page that can draw any instant `t`. A headless browser captur
 | [Node.js](https://nodejs.org/) | running the scripts | 24 |
 | [Playwright](https://playwright.dev/) + Chromium | capturing frames | 1.64+ |
 | [ffmpeg](https://ffmpeg.org/) (with ffprobe) | building video and audio | 9.0 |
-| [Claude Code](https://code.claude.com/docs) (Claude subscription or API key) | writing the animations | |
+| An AI assistant ([see the list](#connect-an-ai-assistant)) | writing the animations | |
 | Python (optional) | computing the numbers shown in a video | 3.12 |
 | Gemini API key (optional) | voice-over | |
 
@@ -40,7 +42,7 @@ winget install Gyan.FFmpeg
 
 Then **close the terminal and open a new one**, so the new commands are found.
 
-Install Claude Code as described in the [official documentation](https://code.claude.com/docs) (desktop app or terminal).
+Install the AI assistant to be used, following its own documentation.
 
 ### 2. Allow local PowerShell scripts
 
@@ -108,11 +110,23 @@ powershell -File export.ps1 -Dir videos/00-demo -Fps 30 -What mp4,gif
 
 The results are `videos/00-demo/out/anim.mp4` and `anim.gif`. If this works, the whole pipeline works.
 
-## Connect Claude Code
+## Connect an AI assistant
 
-Opening Claude Code inside the repository folder is enough: it reads the rules in [`.claude/CLAUDE.md`](.claude/CLAUDE.md).
+The rules of the pipeline live in one file, [`AGENTS.md`](AGENTS.md). Open the assistant **inside the repository folder** and ask for a video.
 
-To ask for a video **from any other project**, also install the skill. Run this from the repository folder:
+| Assistant | How it gets the rules |
+|---|---|
+| [Claude Code](https://code.claude.com/docs) | `.claude/CLAUDE.md`, which imports `AGENTS.md` |
+| OpenAI Codex, Cursor, GitHub Copilot, Google Antigravity CLI | read `AGENTS.md` |
+| Gemini CLI | `GEMINI.md`, which imports `AGENTS.md` |
+| Other coding agents | ask: "Read AGENTS.md, then make a video about ..." |
+| Chat only (ChatGPT, Claude, Gemini, Le Chat, local models...) | paste [`prompts/chat-prompt.md`](prompts/chat-prompt.md), save the answer as `videos/<name>/anim.html`, then run the render commands |
+
+The kit has been built and used with Claude Code. The other routes follow each tool's usual convention but have not been tested.
+
+### Claude Code skill (optional)
+
+To ask Claude Code for a video **from any other project**, install the skill. Run this from the repository folder:
 
 ```powershell
 $dest = "$env:USERPROFILE\.claude\skills\motion-design"
@@ -133,7 +147,7 @@ Example request:
 
 What happens next:
 
-1. **Content.** Claude reads the project sources. Numbers are computed by a script into `data.js`, not typed by hand.
+1. **Content.** The AI reads the project sources. Numbers are computed by a script into `data.js`, not typed by hand.
 2. **Brief.** `brief.md` sets goal, size, length, colours, motion and scenes.
 3. **Animation.** `anim.html` is written from the demo. Opening it in a browser plays a looping preview.
 4. **Review on stills.** Fast, before any full render. Expect two or three rounds.
@@ -159,6 +173,82 @@ Precise feedback works best: "scene s02: the legend is hidden behind the chart" 
 
 **The one rule:** the same `t` must always give the same picture. No timers, no free-running CSS animations, no unseeded randomness.
 
+## Options
+
+### Video player
+
+A playback bar can sit under the preview: play/pause, seek bar with one mark per scene, time, speed, loop and full screen. It only shows when the page is opened in a browser, **never in the exported video**.
+
+![Playback bar under the preview](docs/player.png)
+
+It is already on in the demo. To add it to another page, put this line before the page's own script:
+
+```html
+<script src="../../player.js" data-position="bottom"></script>
+```
+
+| Option | Values | Default |
+|---|---|---|
+| `data-position` | `bottom`, `top` | `bottom` |
+| `data-autoplay` | `true`, `false` | `true` |
+| `data-loop` | `true`, `false` | `true` |
+| `data-chapters` | `true`, `false` (scene marks on the seek bar) | `true` |
+| `data-accent` | any CSS colour, for example `#5CC8D7` | `#FF6B3D` |
+
+Keyboard: `Space` play/pause, `Left` / `Right` jump 5 s, `F` full screen. A page that has its own preview loop must skip it when `window.PLAYER` is set (the demo shows how).
+
+### Format and rendering
+
+`node render.mjs <page> <seconds> <fps> <width> <height>`
+
+| Option | Effect |
+|---|---|
+| `1920 1080` | Landscape |
+| `1080 1080` | Square (default when width and height are left out) |
+| `1080 1920` | Vertical |
+| `30` or `60` fps | Standard or extra smooth (twice the render time) |
+| `--from=12` | Re-render only from second 12 |
+| `--gpu` | Use the graphics card, for WebGL or three.js pages |
+
+The page layout must be designed for the chosen size: the demo is laid out for 1920 × 1080.
+
+### Export
+
+`powershell -File export.ps1 -Dir videos/<name> -Fps 30 -What mp4,gif`
+
+| `-What` | Output in `out/` |
+|---|---|
+| `mp4` | `anim.mp4` (H.264) |
+| `gif` | `anim.gif`, 1200 px wide |
+| `contact` | `contact.png`, a sheet of the first frames |
+| `loop` | `loop_check.mp4`, the video three times in a row, to check the seam (needs `mp4`) |
+
+### Review
+
+| Command | Shows |
+|---|---|
+| `node stills.mjs <page>` | The end of every scene |
+| `node stills.mjs <page> s02 --at=mid,end` | Chosen instants of one scene (`mid`, `end`, `0.25`, `+3` seconds) |
+| `anim.html?t=2.5` in a browser | The exact frame at 2.5 s |
+
+### Animation and look
+
+| Option | Where |
+|---|---|
+| Entrance effect, reading time, scene length | `data-fx`, `data-read`, `data-min`, `data-tail` in the page ([Write a scene by hand](#write-a-scene-by-hand)) |
+| Easings, springs, stagger delays | Reference values in `motion.js`, to copy into the page |
+| Colours, font, banned effects | `LOOK` and `BANNED` lines of `brief.md`, or simply say it in the request |
+
+### Voice-over
+
+| Option | Effect |
+|---|---|
+| `voice`, `style`, `model` in `voice.json` | Choose the voice and how it speaks |
+| `--mux` | Mix the voice into `out/anim.mp4` |
+| `--timeline` | Compute scene lengths from the voice and write `timing.js` (the page must read it) |
+| `--force` | Generate every clip again |
+| `--offline` | No API call: use the WAV files already in `out/voice/` |
+
 ## Voice-over (optional)
 
 1. Create a key at [Google AI Studio](https://aistudio.google.com/apikey).
@@ -176,6 +266,12 @@ node tts.mjs videos/00-demo --mux
 
 The result is `out/anim_voice.mp4`. The text is sent to Google, so keep confidential content out of it. The free tier limits the number of clips per day; generated clips are cached.
 
+**Another voice AI** (or a recorded voice) works too, without a Gemini key: save one WAV per segment as `videos/<name>/out/voice/<id>.wav`, then run:
+
+```powershell
+node tts.mjs videos/00-demo --offline --mux
+```
+
 ## Troubleshooting
 
 | Symptom | Fix |
@@ -192,16 +288,20 @@ The result is `out/anim_voice.mp4`. The text is sent to Google, so keep confiden
 ## Repository layout
 
 ```
-.claude/CLAUDE.md        rules read by Claude
+AGENTS.md                rules read by AI assistants
+.claude/CLAUDE.md        points Claude Code to AGENTS.md
+GEMINI.md                points Gemini CLI to AGENTS.md
+prompts/chat-prompt.md   prompt for chat assistants
 skill/motion-design/     Claude Code skill (optional install)
 render.mjs               page -> PNG frames
 stills.mjs               review pictures, per scene
+player.js                optional playback bar
 export.ps1               frames -> MP4 / GIF / contact sheet
 tts.mjs                  voice-over
 motion.js                reference easings and springs
 videos/00-demo/          minimal example to copy
 videos/01-presentation/  source of the GIF above
-docs/                    demo GIF, PDF setup guide
+docs/                    images, PDF setup guide
 ```
 
 To rebuild the GIF above:

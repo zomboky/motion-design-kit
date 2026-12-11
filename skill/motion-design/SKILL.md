@@ -5,7 +5,7 @@ description: Makes a code-rendered motion design video (HTML + SVG + Canvas to P
 
 # Code-rendered motion design video
 
-Pipeline folder: `__ROOT__`. Read `__ROOT__\.claude\CLAUDE.md` first.
+Pipeline folder: `__ROOT__`. Read `__ROOT__\AGENTS.md` first.
 
 1. Read the sources in the user's project; recompute every number with `prep/prep_data.py` -> `data.js`.
 2. Write `brief.md`; have the scene plan approved if the subject is ambiguous.

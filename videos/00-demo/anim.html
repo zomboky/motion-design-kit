@@ -29,6 +29,9 @@
   <svg id="bars" width="1200" height="620" style="top:340px"></svg>
 </section>
 
+<!-- Optional playback bar. Delete this line to remove it. Options are listed in player.js. -->
+<script src="../../player.js" data-position="bottom"></script>
+
 <script>
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const P = (t, at, dur) => clamp((t - at) / dur, 0, 1);       // progress 0..1
@@ -96,7 +99,7 @@ document.fonts.ready.then(() => {
   build();
   const q = new URLSearchParams(location.search);
   if (q.has('t')) window.renderAt(Number(q.get('t')));          // render / frozen frame
-  else {                                                        // looping preview in the browser
+  else if (!window.PLAYER) {                                    // without player.js: plain looping preview
     document.body.style.zoom = Math.min(innerWidth / 1920, innerHeight / 1080);
     const t0 = performance.now();
     const loop = (now) => { window.renderAt(((now - t0) / 1000) % window.DURATION); requestAnimationFrame(loop); };

@@ -52,7 +52,7 @@ scene('title', 3.0, (g) => {
   const bar = el('rect', { x: 160, y: 250, height: 14, width: 0, fill: C.orange }, g);
   const l1 = rise(g, 160, 480, 'Videos', 170, C.fg, { 'font-weight': 800, 'letter-spacing': -4 });
   const l2 = rise(g, 160, 670, 'written in code.', 170, C.orange, { 'font-weight': 800, 'letter-spacing': -4 });
-  const sub = rise(g, 164, 830, 'Motion design with Claude Code', 56, C.mute);
+  const sub = rise(g, 164, 830, 'Motion design with any AI assistant', 56, C.mute);
   return (t) => {
     bar.setAttribute('width', 220 * out(P(t, 0.1, 0.8)));
     l1(P(t, 0.15, 0.8)); l2(P(t, 0.4, 0.8)); sub(P(t, 1.0, 0.8));
@@ -64,7 +64,7 @@ scene('pipeline', 5.0, (g) => {
   const title = rise(g, 120, 230, 'From request to video', 88, C.fg, { 'font-weight': 800, 'letter-spacing': -2 });
   const steps = [
     ['A request', 'in plain words', C.fg],
-    ['anim.html', 'Claude writes it', C.orange],
+    ['anim.html', 'the AI writes it', C.orange],
     ['PNG frames', 'Playwright captures', C.cyan],
     ['MP4 or GIF', 'ffmpeg assembles', C.green],
   ];
