@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kit presentation</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;800&family=JetBrains+Mono:wght@500;700&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0A0A0B; }
+  svg { display: block; font-family: Inter, sans-serif; }
+  .m { font-family: 'JetBrains Mono', monospace; }
+</style>
+</head>
+<body>
+<svg id="stage" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+<script>
+const C = { bg: '#0A0A0B', fg: '#EDEDEA', mute: '#8E8E93', line: '#2A2A2E', panel: '#141416',
+  orange: '#FF6B3D', amber: '#F2C14E', cyan: '#5CC8D7', green: '#7BCF8E' };
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const P = (t, at, dur) => clamp((t - at) / dur);
+const out = (p) => (p >= 1 ? 1 : 1 - Math.pow(2, -10 * p));
+const inOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+
+function el(tag, attrs = {}, parent) {
+  const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+function text(parent, x, y, str, size, fill = C.fg, extra = {}) {
+  const n = el('text', Object.assign({ x, y, fill, 'font-size': size, 'font-weight': 500 }, extra), parent);
+  n.textContent = str;
+  return n;
+}
+// text rising from behind a mask; returns a function of progress (0..1)
+function rise(parent, x, y, str, size, fill, extra = {}) {
+  const h = size * 1.35, centered = extra['text-anchor'] === 'middle';
+  const box = el('svg', { x: centered ? x - 900 : x, y: y - size, width: 1800, height: h }, parent);
+  const n = text(box, centered ? 900 : 0, size, str, size, fill, extra);
+  return (p) => n.setAttribute('y', size + (1 - out(p)) * h);
+}
+
+const stage = document.getElementById('stage');
+const SC = [];
+function scene(id, dur, make) {
+  const g = el('g', {}, stage);
+  const a = SC.length ? SC[SC.length - 1].b : 0;
+  SC.push({ id, a, b: a + dur, g, upd: make(g) });
+}
+
+// 1. Title
+scene('title', 3.0, (g) => {
+  const bar = el('rect', { x: 160, y: 250, height: 14, width: 0, fill: C.orange }, g);
+  const l1 = rise(g, 160, 480, 'Videos', 170, C.fg, { 'font-weight': 800, 'letter-spacing': -4 });
+  const l2 = rise(g, 160, 670, 'written in code.', 170, C.orange, { 'font-weight': 800, 'letter-spacing': -4 });
+  const sub = rise(g, 164, 830, 'Motion design with Claude Code', 56, C.mute);
+  return (t) => {
+    bar.setAttribute('width', 220 * out(P(t, 0.1, 0.8)));
+    l1(P(t, 0.15, 0.8)); l2(P(t, 0.4, 0.8)); sub(P(t, 1.0, 0.8));
+  };
+});
+
+// 2. The pipeline
+scene('pipeline', 5.0, (g) => {
+  const title = rise(g, 120, 230, 'From request to video', 88, C.fg, { 'font-weight': 800, 'letter-spacing': -2 });
+  const steps = [
+    ['A request', 'in plain words', C.fg],
+    ['anim.html', 'Claude writes it', C.orange],
+    ['PNG frames', 'Playwright captures', C.cyan],
+    ['MP4 or GIF', 'ffmpeg assembles', C.green],
+  ];
+  const cards = steps.map(([name, who, col], i) => {
+    const x = 120 + i * 450;
+    const c = el('g', {}, g);
+    el('rect', { x, y: 360, width: 330, height: 330, rx: 18, fill: C.panel, stroke: col, 'stroke-width': 3 }, c);
+    text(c, x + 165, 780, name, 48, col, { 'text-anchor': 'middle', 'font-weight': 800 });
+    text(c, x + 165, 840, who, 34, C.mute, { 'text-anchor': 'middle' });
+    let anim = () => {};
+    if (i === 0) {
+      const lines = ['"Make a', 'video about', 'this project"'];
+      const ts = lines.map((_, k) => text(c, x + 30, 475 + k * 66, '', 36, C.fg, { class: 'm' }));
+      anim = (t) => {
+        let n = Math.floor(t * 28);
+        lines.forEach((s, k) => { ts[k].textContent = s.slice(0, Math.max(0, n)); n -= s.length; });
+      };
+    }
+    if (i === 1) {
+      const rows = [[0, 150, C.orange], [36, 190, C.fg], [72, 120, C.cyan], [72, 160, C.mute], [36, 100, C.amber], [0, 130, C.orange]];
+      const rs = rows.map(([dx, w, f], k) => el('rect', { x: x + 40 + dx, y: 410 + k * 42, height: 18, width: 0, rx: 9, fill: f }, c));
+      anim = (t) => rs.forEach((r, k) => r.setAttribute('width', rows[k][1] * out(P(t, k * 0.12, 0.5))));
+    }
+    if (i === 2) {
+      const fr = [0, 1, 2, 3].map((k) => {
+        const f = el('g', {}, c);
+        const fx = x + 40 + k * 28, fy = 405 + k * 40;
+        el('rect', { x: fx, y: fy, width: 165, height: 115, rx: 8, fill: C.bg, stroke: C.cyan, 'stroke-width': 3 }, f);
+        el('circle', { cx: fx + 32 + k * 33, cy: fy + 62, r: 17, fill: C.cyan }, f);
+        return f;
+      });
+      anim = (t) => fr.forEach((f, k) => f.setAttribute('opacity', P(t, k * 0.22, 0.15)));
+    }
+    if (i === 3) {
+      el('circle', { cx: x + 165, cy: 510, r: 80, fill: C.green }, c);
+      el('path', { d: `M${x + 140} 465 L${x + 215} 510 L${x + 140} 555 Z`, fill: C.bg }, c);
+      const track = el('rect', { x: x + 45, y: 640, height: 10, width: 0, rx: 5, fill: C.green }, c);
+      anim = (t) => track.setAttribute('width', 240 * P(t, 0.2, 1.6));
+    }
+    let arrow = null;
+    if (i) arrow = el('path', { d: `M${x - 100} 525 H${x - 22} m-22 -20 l22 20 l-22 20`, fill: 'none', stroke: C.mute,
+      'stroke-width': 6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
+    return { c, anim, arrow, x };
+  });
+  return (t) => {
+    title(P(t, 0.05, 0.7));
+    cards.forEach(({ c, anim, arrow, x }, i) => {
+      const at = 0.4 + i * 0.85, p = out(P(t, at, 0.6)), s = 0.92 + 0.08 * p;
+      c.setAttribute('opacity', p);
+      c.setAttribute('transform', `translate(${x + 165} 525) scale(${s}) translate(${-x - 165} -525)`);
+      anim(Math.max(0, t - at - 0.2));
+      if (arrow) arrow.setAttribute('opacity', P(t, at - 0.25, 0.25));
+    });
+  };
+});
+
+// 3. A frame is a function of time
+scene('time', 4.2, (g) => {
+  const l1 = rise(g, 120, 230, 'Every frame depends on time, and nothing else', 68, C.fg, { 'font-weight': 800, 'letter-spacing': -1 });
+  const code = rise(g, 124, 340, 'window.renderAt(t)', 56, C.orange, { class: 'm', 'font-weight': 700 });
+  const X = (p) => 200 + 1520 * inOut(p);
+  const Y = (p) => 720 - Math.abs(Math.sin(p * Math.PI * 3)) * 240 * (1 - 0.45 * p);
+  el('line', { x1: 120, x2: 1800, y1: 775, y2: 775, stroke: C.line, 'stroke-width': 4 }, g);
+  const N = 30;
+  const ghosts = [...Array(N + 1)].map((_, k) =>
+    el('circle', { cx: X(k / N), cy: Y(k / N), r: 48, fill: 'none', stroke: C.orange, 'stroke-width': 2 }, g));
+  const ball = el('circle', { r: 52, fill: C.orange }, g);
+  el('rect', { x: 120, y: 880, width: 1680, height: 8, rx: 4, fill: C.line }, g);
+  const fill = el('rect', { x: 120, y: 880, width: 0, height: 8, rx: 4, fill: C.fg }, g);
+  const head = el('circle', { cy: 884, r: 18, fill: C.fg }, g);
+  const read = text(g, 120, 970, '', 44, C.mute, { class: 'm' });
+  return (t) => {
+    l1(P(t, 0.05, 0.7)); code(P(t, 0.35, 0.7));
+    const p = P(t, 0.6, 3.0);
+    ball.setAttribute('cx', X(p)); ball.setAttribute('cy', Y(p));
+    ghosts.forEach((c, k) => c.setAttribute('opacity', p > k / N ? 0.35 : 0));
+    fill.setAttribute('width', 1680 * p);
+    head.setAttribute('cx', 120 + 1680 * p);
+    const s = p * 3;
+    read.textContent = `t = ${s.toFixed(2)} s   →   frame ${String(Math.round(s * 30)).padStart(2, '0')}`;
+  };
+});
+
+// 4. The commands
+scene('commands', 4.3, (g) => {
+  const title = rise(g, 120, 230, 'Three commands, one video', 88, C.fg, { 'font-weight': 800, 'letter-spacing': -2 });
+  el('rect', { x: 120, y: 320, width: 1680, height: 450, rx: 18, fill: C.panel, stroke: C.line, 'stroke-width': 3 }, g);
+  [C.orange, C.amber, C.green].forEach((f, k) => el('circle', { cx: 170 + k * 42, cy: 368, r: 12, fill: f }, g));
+  const cmds = ['node stills.mjs  anim.html', 'node render.mjs  anim.html 10 30 1920 1080', 'powershell -File export.ps1 -What mp4,gif'];
+  const lines = cmds.map((_, k) => {
+    const y = 480 + k * 105;
+    const mark = text(g, 180, y, '>', 46, C.orange, { class: 'm', 'font-weight': 700 });
+    return { mark, n: text(g, 240, y, '', 46, C.fg, { class: 'm' }) };
+  });
+  const end = rise(g, 960, 915, 'This animation was made with this kit.', 58, C.orange, { 'text-anchor': 'middle', 'font-weight': 800 });
+  return (t) => {
+    title(P(t, 0.05, 0.7));
+    cmds.forEach((s, k) => {
+      const at = 0.4 + k * 0.6;
+      lines[k].mark.setAttribute('opacity', t >= at ? 1 : 0);
+      lines[k].n.textContent = s.slice(0, Math.floor(Math.max(0, t - at) * 90));
+    });
+    end(P(t, 2.3, 0.7));
+  };
+});
+
+window.DURATION = SC[SC.length - 1].b;
+window.SCENES = SC.map(({ id, a, b }) => ({ id, a, b }));
+window.renderAt = (t) => {
+  t = clamp(t, 0, window.DURATION - 1e-6);
+  for (const sc of SC) {
+    const on = t >= sc.a && t < sc.b;
+    sc.g.style.display = on ? '' : 'none';
+    if (!on) continue;
+    sc.g.setAttribute('opacity', 1 - P(t, sc.b - 0.25, 0.25));   // fade out so the loop restarts from the background
+    sc.upd(t - sc.a);
+  }
+};
+
+window.__ready = false;
+document.fonts.ready.then(() => {
+  const q = new URLSearchParams(location.search);
+  if (q.has('t')) window.renderAt(Number(q.get('t')));
+  else {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    document.body.style.zoom = s;
+    const t0 = performance.now();
+    const loop = (now) => { window.renderAt(((now - t0) / 1000) % window.DURATION); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
+  window.__ready = true;
+});
+</script>
+</body>
+</html>

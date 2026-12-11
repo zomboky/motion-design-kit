@@ -1,0 +1,9 @@
+{
+  "model": "gemini-3.8-flash-tts",
+  "voice": "Charon",
+  "style": "calm, clear voice, in English",
+  "segments": [
+    { "id": "s01", "start": 0.4, "text": "One idea per scene." },
+    { "id": "s02", "start": 5.3, "text": "Numbers come from data." }
+  ]
+}
